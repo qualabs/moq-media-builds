@@ -1,0 +1,10 @@
+#!/bin/sh
+# GNU tar 1.35 cannot extract under amd64 emulation on Apple Silicon (every
+# file fails with "Function not implemented"); bsdtar can. Extraction goes to
+# bsdtar, everything else to GNU tar.
+for arg in "$@"; do
+  case "${arg}" in
+    -x*|--extract|--get|-[!-]*x*) exec bsdtar "$@" ;;
+  esac
+done
+exec /usr/bin/tar "$@"

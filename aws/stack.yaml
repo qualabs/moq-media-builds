@@ -1,0 +1,128 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  moq-media-builds: what aws/build.sh needs to run a build on a short-lived EC2
+  instance. Nothing here runs or costs anything between builds.
+
+Parameters:
+  GitHubTokenParameter:
+    Type: String
+    Default: /moq-media-builds/github-token
+    AllowedPattern: "^/.+"
+    Description: >-
+      SSM Parameter Store SecureString with a GitHub token that can read
+      qualabs/moq-x264 and qualabs/moq-mpeg. Created by hand (CloudFormation
+      cannot create SecureStrings).
+  InstanceType:
+    Type: String
+    Default: c7i.2xlarge
+  VolumeSize:
+    Type: Number
+    Default: 60
+    Description: Root volume in GiB (sources, build trees and the Docker image).
+  AmiParameter:
+    Type: String
+    Default: /aws/service/canonical/ubuntu/server/26.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Description: Public SSM parameter with the Ubuntu 26.04 amd64 AMI, resolved at every launch.
+  UseSpot:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: >-
+      Launch builds as Spot instances: about a third of the on-demand price, but
+      AWS may reclaim one mid-build (the run then ends without a status file).
+
+Conditions:
+  Spot: !Equals [!Ref UseSpot, "true"]
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    # Kept when the stack is deleted, but not when its creation fails and rolls back.
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          # Copies of this directory uploaded by aws/build.sh; only needed at boot.
+          - Id: expire-sources
+            Status: Enabled
+            Prefix: sources/
+            ExpirationInDays: 7
+
+  # Fixed names, so an account admin can grant iam:PassRole on this role to
+  # the people who launch builds (see README).
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: moq-media-builds-instance
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        # Session Manager, to get a shell on a running build without SSH.
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: moq-media-builds
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${Bucket.Arn}/sources/*
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${Bucket.Arn}/builds/*
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GitHubTokenParameter}
+
+  BuildInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: moq-media-builds-instance
+      Roles: [!Ref BuildRole]
+
+  LaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Sub resolve:ssm:${AmiParameter}
+        InstanceType: !Ref InstanceType
+        IamInstanceProfile:
+          Arn: !GetAtt BuildInstanceProfile.Arn
+        # The build ends with poweroff, which terminates the instance.
+        InstanceInitiatedShutdownBehavior: terminate
+        # No MaxPrice: Spot never charges more than the on-demand price.
+        InstanceMarketOptions: !If
+          - Spot
+          - MarketType: spot
+            SpotOptions:
+              SpotInstanceType: one-time
+              InstanceInterruptionBehavior: terminate
+          - !Ref AWS::NoValue
+        BlockDeviceMappings:
+          - DeviceName: /dev/sda1
+            Ebs:
+              VolumeSize: !Ref VolumeSize
+              VolumeType: gp3
+              DeleteOnTermination: true
+        MetadataOptions:
+          HttpTokens: required
+
+Outputs:
+  Bucket:
+    Value: !Ref Bucket
+  BuildRole:
+    Value: !GetAtt BuildRole.Arn
+  LaunchTemplate:
+    Value: !Ref LaunchTemplate
+  GitHubTokenParameter:
+    Value: !Ref GitHubTokenParameter
