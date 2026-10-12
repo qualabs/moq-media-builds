@@ -16,7 +16,7 @@
 #                    OBS derives its version from git describe and the fork
 #                    carries no tags
 #   PLUGIN_REPO/REF  openmoq/openmoq-plugin (main)
-#   MOQ5_REPO/REF    openmoq/moq5 (refs/pull/12/merge)
+#   MOQ5_REPO/REF    qualabs/moq5 (benchmark-system)
 #   OUT              output directory (/out)
 #
 # REF can be a branch, tag, commit SHA or a ref such as refs/pull/N/merge.
@@ -35,7 +35,7 @@ FFMPEG_REPO="${FFMPEG_REPO:-qualabs/moq-mpeg}";   FFMPEG_REF="${FFMPEG_REF:-mast
 OBS_REPO="${OBS_REPO:-openmoq/obs-studio}";       OBS_REF="${OBS_REF:-develop}"
 OBS_TAGS_REPO="${OBS_TAGS_REPO:-obsproject/obs-studio}"
 PLUGIN_REPO="${PLUGIN_REPO:-openmoq/openmoq-plugin}"; PLUGIN_REF="${PLUGIN_REF:-main}"
-MOQ5_REPO="${MOQ5_REPO:-openmoq/moq5}";           MOQ5_REF="${MOQ5_REF:-refs/pull/12/merge}"
+MOQ5_REPO="${MOQ5_REPO:-qualabs/moq5}";           MOQ5_REF="${MOQ5_REF:-benchmark-system}"
 
 log() { printf '\n=== %s\n' "$*"; }
 
@@ -70,6 +70,8 @@ fetch() {
     git init -q "${dir}"
     git -C "${dir}" remote add origin "https://github.com/${repo}.git"
   fi
+  # A persisted checkout (--dev) may come from another repo, e.g. a fork.
+  git -C "${dir}" remote set-url origin "https://github.com/${repo}.git"
   git_auth -C "${dir}" fetch -q "${depth[@]}" origin "${ref}"
   git -C "${dir}" checkout -q --force --detach FETCH_HEAD
   if [[ "${mode}" == full ]]; then

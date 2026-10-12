@@ -70,7 +70,7 @@ Set them in the environment of `run.sh`:
 | `OBS_REPO` / `OBS_REF` | `openmoq/obs-studio` / `develop` |
 | `OBS_TAGS_REPO` | `obsproject/obs-studio` (release tags: OBS takes its version from `git describe` and the fork has none) |
 | `PLUGIN_REPO` / `PLUGIN_REF` | `openmoq/openmoq-plugin` / `main` |
-| `MOQ5_REPO` / `MOQ5_REF` | `openmoq/moq5` / `refs/pull/12/merge` (libmoq) |
+| `MOQ5_REPO` / `MOQ5_REF` | `qualabs/moq5` / `benchmark-system` (libmoq) |
 | `S3_URI` | unset; when set, the output is uploaded to `<S3_URI>/<timestamp>/` |
 
 A ref can be a branch, a tag, a commit SHA or a ref like `refs/pull/12/merge`.
@@ -227,7 +227,7 @@ Mesa on the CPU.
     (through `LDFLAGS`), so it exports no x264 symbol and binds its x264 calls
     at link time.
   - obs-moq is built against that OBS install tree.
-- **libmoq** (`scripts/build-libmoq.sh`): openmoq/moq5 in picoquic source-tree
+- **libmoq** (`scripts/build-libmoq.sh`): qualabs/moq5 in picoquic source-tree
   mode, static and PIC.
 
 ## Notes on the image
