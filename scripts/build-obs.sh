@@ -15,6 +15,9 @@
 # PPA its own CI uses; dpkg-shlibdeps is pointed at that tree to resolve
 # libobs when packaging it. MOQ_PICOQUIC_SOURCE_DIR and MOQ_PICOTLS_PREFIX must be
 # set, as build-libmoq.sh prints them.
+#
+# With LIBDATACHANNEL_PREFIX set, OBS's WHIP output (obs-webrtc.so) is built
+# too; see the second configure below for why it takes one.
 
 set -euo pipefail
 
@@ -39,7 +42,25 @@ CI=1 PKG_CONFIG_PATH="${X264_PREFIX}/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONF
   LDFLAGS="-Wl,--exclude-libs,libx264.a${LDFLAGS:+ ${LDFLAGS}}" \
   .github/scripts/build-ubuntu --target "${TARGET}" --config "${CONFIG}"
 
+# OBS's ubuntu preset pins ENABLE_WEBRTC=false, and a preset cache variable is
+# applied on every configure, so it cannot be overridden through build-ubuntu
+# (which hardcodes its own cmake line). Re-configuring the tree it just
+# produced does override it: an explicit -D on the command line wins, the rest
+# of the cache is reused, and only obs-webrtc and the relink get built.
+# LibDataChannel_DIR is used instead of CMAKE_PREFIX_PATH so the paths OBS set
+# for CEF and its other dependencies are left alone.
 OBS_INSTALL="${OBS_SRC}/build_ubuntu/install/${CONFIG}"
+if [[ -n "${LIBDATACHANNEL_PREFIX:-}" ]]; then
+  LIBDATACHANNEL_CMAKE_DIR="$(cat "${LIBDATACHANNEL_PREFIX}/.cmake-dir")"
+  cmake -S . -B build_ubuntu \
+    -DENABLE_WEBRTC:BOOL=ON \
+    -DLibDataChannel_DIR="${LIBDATACHANNEL_CMAKE_DIR}"
+  cmake --build build_ubuntu --config "${CONFIG}" --parallel
+  cmake --install build_ubuntu --prefix "${OBS_INSTALL}"
+  find "${OBS_INSTALL}" -name obs-webrtc.so | grep -q . \
+    || { echo "obs-webrtc.so was not built despite LIBDATACHANNEL_PREFIX" >&2; exit 1; }
+fi
+
 OBS_X264="$(find "${OBS_INSTALL}" -name obs-x264.so | head -1)"
 [[ -n "${OBS_X264}" ]] || { echo "obs-x264.so was not built" >&2; exit 1; }
 # ldd would also list the libx264.so that Ubuntu's FFmpeg pulls in through

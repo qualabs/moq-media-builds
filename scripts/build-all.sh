@@ -16,6 +16,9 @@
 #                    OBS derives its version from git describe and the fork
 #                    carries no tags
 #   PLUGIN_REPO/REF  openmoq/openmoq-plugin (main)
+#   LIBDATACHANNEL_REPO/REF
+#                    paullouisageneau/libdatachannel (v0.24.6); OBS's WHIP
+#                    output needs it and Ubuntu does not package it
 #   MOQ5_REPO/REF    qualabs/moq5 (benchmark-system)
 #   OUT              output directory (/out)
 #
@@ -35,6 +38,8 @@ FFMPEG_REPO="${FFMPEG_REPO:-qualabs/moq-mpeg}";   FFMPEG_REF="${FFMPEG_REF:-mast
 OBS_REPO="${OBS_REPO:-openmoq/obs-studio}";       OBS_REF="${OBS_REF:-develop}"
 OBS_TAGS_REPO="${OBS_TAGS_REPO:-obsproject/obs-studio}"
 PLUGIN_REPO="${PLUGIN_REPO:-openmoq/openmoq-plugin}"; PLUGIN_REF="${PLUGIN_REF:-main}"
+LIBDATACHANNEL_REPO="${LIBDATACHANNEL_REPO:-paullouisageneau/libdatachannel}"
+LIBDATACHANNEL_REF="${LIBDATACHANNEL_REF:-v0.24.6}"
 MOQ5_REPO="${MOQ5_REPO:-qualabs/moq5}";           MOQ5_REF="${MOQ5_REF:-benchmark-system}"
 
 log() { printf '\n=== %s\n' "$*"; }
@@ -133,6 +138,20 @@ if wants ffmpeg; then
 fi
 
 if wants obs; then
+  log "libdatachannel"
+  # full: the deps (libjuice, usrsctp, libsrtp, plog) are git submodules.
+  fetch "${LIBDATACHANNEL_REPO}" "${LIBDATACHANNEL_REF}" "${SRC}/libdatachannel" full
+  LIBDATACHANNEL_PREFIX="${SRC}/libdatachannel-install"
+  LIBDATACHANNEL_STAMP="$(stamp_of "${SRC}/libdatachannel" "${SCRIPTS}/build-libdatachannel.sh")"
+  if [[ "$(cat "${LIBDATACHANNEL_PREFIX}/.stamp" 2>/dev/null)" == "${LIBDATACHANNEL_STAMP}" ]]; then
+    echo "libdatachannel up to date"
+  else
+    rm -rf "${LIBDATACHANNEL_PREFIX}"
+    "${SCRIPTS}/build-libdatachannel.sh" "${SRC}/libdatachannel" "${LIBDATACHANNEL_PREFIX}"
+    echo "${LIBDATACHANNEL_STAMP}" > "${LIBDATACHANNEL_PREFIX}/.stamp"
+  fi
+  export LIBDATACHANNEL_PREFIX
+
   log "OBS + obs-moq"
   fetch "${OBS_REPO}" "${OBS_REF}" "${SRC}/obs-studio" full
   git -C "${SRC}/obs-studio" fetch -q "https://github.com/${OBS_TAGS_REPO}.git" 'refs/tags/*:refs/tags/*'
@@ -158,6 +177,7 @@ fi
   if wants obs; then
     echo "| OBS | ${OBS_REPO} | ${OBS_REF} | $(git -C "${SRC}/obs-studio" rev-parse HEAD) |"
     echo "| obs-moq | ${PLUGIN_REPO} | ${PLUGIN_REF} | $(git -C "${SRC}/obs-moq" rev-parse HEAD) |"
+    echo "| libdatachannel | ${LIBDATACHANNEL_REPO} | ${LIBDATACHANNEL_REF} | $(git -C "${SRC}/libdatachannel" rev-parse HEAD) |"
   fi
   echo
   echo "The latency SEI is always on; set X264_LATENCY_SEI=0 to turn it off."
