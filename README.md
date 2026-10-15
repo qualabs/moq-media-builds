@@ -8,7 +8,11 @@ Reproducible Linux builds of the encoders used by the MoQ benchmark:
   the `moq` muxer) linked against moq-x264.
 - **OBS** ([openmoq/obs-studio](https://github.com/openmoq/obs-studio)) with
   obs-x264 linked against moq-x264, plus the
-  [obs-moq](https://github.com/openmoq/openmoq-plugin) plugin.
+  [obs-moq](https://github.com/openmoq/openmoq-plugin) plugin and OBS's own
+  WHIP output.
+- **libdatachannel**
+  ([paullouisageneau/libdatachannel](https://github.com/paullouisageneau/libdatachannel)),
+  built static so that WHIP output can be enabled.
 
 FFmpeg and OBS are built from their sources **unchanged**: only the x264 they
 link differs.
@@ -227,6 +231,25 @@ Mesa on the CPU.
     (through `LDFLAGS`), so it exports no x264 symbol and binds its x264 calls
     at link time.
   - obs-moq is built against that OBS install tree.
+  - WHIP: OBS's `ubuntu` preset sets `ENABLE_WEBRTC: false`, since Ubuntu has
+    no libdatachannel package, and a preset cache variable is re-applied on
+    every configure, so `build-ubuntu` cannot be told otherwise. The tree it
+    produces is configured a second time with `-DENABLE_WEBRTC=ON` and
+    `LibDataChannel_DIR`, where an explicit `-D` wins; only `obs-webrtc` and
+    the relink are rebuilt. Without it the package has no `obs-webrtc.so` and
+    OBS cannot publish over WHIP.
+- **libdatachannel** (`scripts/build-libdatachannel.sh`): static and PIC, with
+  the WebSocket client, examples and tests off — OBS signals WHIP over libcurl
+  and only uses the PeerConnection side. Static keeps the `.deb` free of a new
+  runtime dependency.
+  - Its installed `LibDataChannelConfig.cmake` declares no dependency of its
+    own, which only works for a shared build. A static one exports
+    `Threads::Threads` in its link interface, and obs-webrtc never calls
+    `find_package(Threads)` itself — OBS does, but in `libobs/`, a sibling
+    directory whose imported targets it does not inherit. The script appends
+    the `find_dependency(Threads)` the package is missing and then configures
+    a throwaway consumer the way obs-webrtc does, so a package that would
+    break the OBS build fails here instead, in a second.
 - **libmoq** (`scripts/build-libmoq.sh`): qualabs/moq5 in picoquic source-tree
   mode, static and PIC.
 
