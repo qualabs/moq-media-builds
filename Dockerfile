@@ -20,7 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential ca-certificates cmake curl file git jq lsb-release \
       nasm ninja-build pkg-config python3 sudo zsh \
       libjitterentropy3-dev libopus-dev libssl-dev libzstd-dev zlib1g-dev \
-      libcurl4-openssl-dev \
+      libcurl4-openssl-dev libsrt-openssl-dev \
       libarchive-tools \
       libnspr4 libnss3 libxrandr2 \
     && rm -rf /var/lib/apt/lists/*
