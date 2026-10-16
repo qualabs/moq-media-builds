@@ -46,6 +46,7 @@ CONFIGURE_ARGS=(
   --enable-version3
   --enable-libx264
   --enable-libopus
+  --enable-libsrt
   --enable-openssl
   "${MOQ_FLAGS[@]}"
   --disable-shared
