@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# build-libmoq.sh SRC PREFIX DEPS_DIR — builds libmoq (qualabs/moq5) with the
+# build-libmoq.sh SRC PREFIX DEPS_DIR — builds libmoq (openmoq/moq5) with the
 # service tier, the CMAF packager and codec signaling, which the ffmpeg moq
 # muxer and the obs-moq plugin need, and installs it into PREFIX.
 #

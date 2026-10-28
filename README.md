@@ -74,7 +74,7 @@ Set them in the environment of `run.sh`:
 | `OBS_REPO` / `OBS_REF` | `openmoq/obs-studio` / `develop` |
 | `OBS_TAGS_REPO` | `obsproject/obs-studio` (release tags: OBS takes its version from `git describe` and the fork has none) |
 | `PLUGIN_REPO` / `PLUGIN_REF` | `openmoq/openmoq-plugin` / `main` |
-| `MOQ5_REPO` / `MOQ5_REF` | `qualabs/moq5` / `benchmark-system` (libmoq) |
+| `MOQ5_REPO` / `MOQ5_REF` | `openmoq/moq5` / `f528eba40ea516b27028e9c3cdc498d37012d823` (libmoq) |
 | `S3_URI` | unset; when set, the output is uploaded to `<S3_URI>/<timestamp>/` |
 
 A ref can be a branch, a tag, a commit SHA or a ref like `refs/pull/12/merge`.

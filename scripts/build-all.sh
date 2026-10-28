@@ -19,7 +19,7 @@
 #   LIBDATACHANNEL_REPO/REF
 #                    paullouisageneau/libdatachannel (v0.24.6); OBS's WHIP
 #                    output needs it and Ubuntu does not package it
-#   MOQ5_REPO/REF    qualabs/moq5 (benchmark-system)
+#   MOQ5_REPO/REF    openmoq/moq5 (f528eba4)
 #   OUT              output directory (/out)
 #
 # REF can be a branch, tag, commit SHA or a ref such as refs/pull/N/merge.
@@ -40,7 +40,8 @@ OBS_TAGS_REPO="${OBS_TAGS_REPO:-obsproject/obs-studio}"
 PLUGIN_REPO="${PLUGIN_REPO:-openmoq/openmoq-plugin}"; PLUGIN_REF="${PLUGIN_REF:-main}"
 LIBDATACHANNEL_REPO="${LIBDATACHANNEL_REPO:-paullouisageneau/libdatachannel}"
 LIBDATACHANNEL_REF="${LIBDATACHANNEL_REF:-v0.24.6}"
-MOQ5_REPO="${MOQ5_REPO:-qualabs/moq5}";           MOQ5_REF="${MOQ5_REF:-benchmark-system}"
+MOQ5_REPO="${MOQ5_REPO:-openmoq/moq5}"
+MOQ5_REF="${MOQ5_REF:-f528eba40ea516b27028e9c3cdc498d37012d823}"
 
 log() { printf '\n=== %s\n' "$*"; }
 
