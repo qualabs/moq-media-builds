@@ -11,6 +11,11 @@
 #
 # Everything is static and PIC: ffmpeg links it into a mostly static binary and
 # obs-moq into a shared object.
+#
+# MOQ_CONGESTION_CONTROL picks the congestion control the service tier's QUIC
+# connections run on -- bbr (libmoq's default), bbr1, newreno, cubic, dcubic,
+# prague, fastcc or c4. It is baked into libmoq, so ffmpeg and obs-moq both
+# inherit whatever this build chose; a sweep rebuilds with another value.
 
 set -euo pipefail
 
@@ -27,6 +32,7 @@ cmake -S "${SRC}" -B "${DEPS_DIR}/build" -G Ninja \
   -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
   -DMOQ_BUILD_SERVICE=ON \
+  -DMOQ_SERVICE_CONGESTION_CONTROL="${MOQ_CONGESTION_CONTROL:-bbr}" \
   -DMOQ_BUILD_MSF=ON \
   -DMOQ_BUILD_CMAF=ON \
   -DMOQ_BUILD_CMAF_PACKAGER=ON \

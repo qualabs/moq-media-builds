@@ -9,6 +9,7 @@
 #   GITHUB_TOKEN=… ./run.sh ffmpeg obs          # both, on this host
 #   GITHUB_TOKEN=… ./run.sh --dev obs           # incremental build (debugging)
 #   GITHUB_TOKEN=… FFMPEG_REF=my-branch ./run.sh ffmpeg
+#   GITHUB_TOKEN=… MOQ_CONGESTION_CONTROL=cubic ./run.sh ffmpeg obs   # CC sweep
 #   GITHUB_TOKEN=… S3_URI=s3://bucket/moq-media-builds ./run.sh obs   # also uploads
 #
 # The *_REPO / *_REF variables documented in scripts/build-all.sh are passed
@@ -46,7 +47,8 @@ export COMPONENTS="$*"
 PASSTHROUGH=(GITHUB_TOKEN COMPONENTS
              X264_REPO X264_REF FFMPEG_REPO FFMPEG_REF OBS_REPO OBS_REF OBS_TAGS_REPO
              PLUGIN_REPO PLUGIN_REF MOQ5_REPO MOQ5_REF
-             LIBDATACHANNEL_REPO LIBDATACHANNEL_REF)
+             LIBDATACHANNEL_REPO LIBDATACHANNEL_REF
+             MOQ_CONGESTION_CONTROL)
 ENV_ARGS=()
 for name in "${PASSTHROUGH[@]}"; do
   [[ -n "${!name:-}" ]] && ENV_ARGS+=(-e "${name}")

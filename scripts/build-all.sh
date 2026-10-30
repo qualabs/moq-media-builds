@@ -20,6 +20,10 @@
 #                    paullouisageneau/libdatachannel (v0.24.6); OBS's WHIP
 #                    output needs it and Ubuntu does not package it
 #   MOQ5_REPO/REF    qualabs/moq5 (benchmark-system)
+#   MOQ_CONGESTION_CONTROL
+#                    congestion control compiled into libmoq, and so into both
+#                    FFmpeg and obs-moq (bbr); also bbr1, newreno, cubic,
+#                    dcubic, prague, fastcc, c4
 #   OUT              output directory (/out)
 #
 # REF can be a branch, tag, commit SHA or a ref such as refs/pull/N/merge.
@@ -114,7 +118,10 @@ tar -czf "${OUT}/${X264_ID}-linux-x86_64.tar.gz" -C "${X264_PREFIX}" include lib
 if wants ffmpeg || wants obs; then
   log "libmoq"
   fetch "${MOQ5_REPO}" "${MOQ5_REF}" "${SRC}/moq5"
-  LIBMOQ_STAMP="$(stamp_of "${SRC}/moq5" "${SCRIPTS}/build-libmoq.sh")"
+  # The congestion control is compiled into libmoq, so it belongs in the stamp:
+  # without it a sweep that only changes MOQ_CONGESTION_CONTROL would be told
+  # "libmoq up to date" and measure the previous algorithm again.
+  LIBMOQ_STAMP="$(stamp_of "${SRC}/moq5" "${SCRIPTS}/build-libmoq.sh") cc-${MOQ_CONGESTION_CONTROL:-bbr}"
   if [[ "$(cat "${SRC}/libmoq/.stamp" 2>/dev/null)" == "${LIBMOQ_STAMP}" ]]; then
     echo "libmoq up to date"
   else
@@ -180,6 +187,12 @@ fi
     echo "| libdatachannel | ${LIBDATACHANNEL_REPO} | ${LIBDATACHANNEL_REF} | $(git -C "${SRC}/libdatachannel" rev-parse HEAD) |"
   fi
   echo
+  if wants ffmpeg || wants obs; then
+    # Compiled into libmoq, so it is a property of these binaries rather than
+    # of the run that uses them: a benchmark comparing algorithms reads it here.
+    echo "QUIC congestion control: ${MOQ_CONGESTION_CONTROL:-bbr}."
+    echo
+  fi
   echo "The latency SEI is always on; set X264_LATENCY_SEI=0 to turn it off."
 } > "${OUT}/BUILDINFO.md"
 
