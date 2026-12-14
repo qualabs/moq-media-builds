@@ -204,7 +204,7 @@ fi
   if wants ffmpeg || wants obs; then
     # Compiled into libmoq, so it is a property of these binaries rather than
     # of the run that uses them: a benchmark comparing algorithms reads it here.
-    echo "QUIC congestion control: ${MOQ_CONGESTION_CONTROL:-bbr}."
+    echo "QUIC congestion control: $(cat "${SRC}/libmoq/.congestion-control")."
     echo
   fi
   echo "The latency SEI is always on; set X264_LATENCY_SEI=0 to turn it off."

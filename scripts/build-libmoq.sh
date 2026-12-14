@@ -27,6 +27,8 @@ PICOQUIC_DEPS="${DEPS_DIR}/picoquic"
 MOQ_DEPS_DIR="${PICOQUIC_DEPS}" CFLAGS="${CFLAGS:+${CFLAGS} }-fPIC" \
   "${SRC}/scripts/setup_picoquic_deps.sh" >/dev/null
 
+mkdir -p "${PREFIX}" "${DEPS_DIR}"
+
 cmake -S "${SRC}" -B "${DEPS_DIR}/build" -G Ninja \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
@@ -46,7 +48,23 @@ cmake -S "${SRC}" -B "${DEPS_DIR}/build" -G Ninja \
   -DMOQ_BUILD_TESTS=OFF \
   -DMOQ_BUILD_EXAMPLES=OFF \
   -DMOQ_PICOQUIC_SOURCE_DIR="${PICOQUIC_DEPS}/picoquic" \
-  -DMOQ_PICOTLS_PREFIX="${PICOQUIC_DEPS}/picotls/build"
+  -DMOQ_PICOTLS_PREFIX="${PICOQUIC_DEPS}/picotls/build" 2>&1 \
+  | tee "${DEPS_DIR}/configure.log"
+# A pipeline's status is tee's, so ask for cmake's.
+[[ "${PIPESTATUS[0]}" -eq 0 ]] || exit 1
+
+# What libmoq RESOLVED, not what was asked for. libmoq validates the option and
+# maps it to a picoquic symbol inside its own CMake, so this line is the only
+# statement of the control the binaries actually carry: a value libmoq ignored,
+# renamed or defaulted would otherwise reach BUILDINFO.md as if it had been
+# honoured. A configure that never printed it fails the build instead.
+EFFECTIVE_CC="$(sed -n 's/^-- moq-service congestion control: \([^ ]*\) .*/\1/p' \
+  "${DEPS_DIR}/configure.log" | tail -1)"
+[[ -n "${EFFECTIVE_CC}" ]] \
+  || { echo "libmoq's configure printed no 'moq-service congestion control:' line" >&2; exit 1; }
+echo "${EFFECTIVE_CC}" > "${PREFIX}/.congestion-control"
+echo "libmoq congestion control: ${EFFECTIVE_CC} (asked for ${MOQ_CONGESTION_CONTROL:-bbr})"
+
 cmake --build "${DEPS_DIR}/build" --parallel
 cmake --install "${DEPS_DIR}/build"
 

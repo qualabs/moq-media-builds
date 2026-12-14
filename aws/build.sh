@@ -22,7 +22,8 @@
 #   STACK        stack name (default moq-media-builds)
 #   SUBNET_ID    subnet to launch in (default: the default VPC's)
 #   MAX_MINUTES  upper bound on the instance's life, 20 to 60 (default 60)
-#   plus the build options of run.sh: *_REPO, *_REF.
+#   plus the build options of run.sh: *_REPO, *_REF and
+#   MOQ_CONGESTION_CONTROL.
 
 set -euo pipefail
 
@@ -74,7 +75,7 @@ trap 'rm -f "${USER_DATA}"' EXIT
   echo '#!/bin/bash'
   for name in RUN_ID BUCKET TOKEN_PARAMETER MAX_MINUTES AWS_DEFAULT_REGION COMPONENTS \
               X264_REPO X264_REF FFMPEG_REPO FFMPEG_REF OBS_REPO OBS_REF OBS_TAGS_REPO \
-              PLUGIN_REPO PLUGIN_REF MOQ5_REPO MOQ5_REF; do
+              PLUGIN_REPO PLUGIN_REF MOQ5_REPO MOQ5_REF MOQ_CONGESTION_CONTROL; do
     [[ -n "${!name:-}" ]] && printf 'export %s=%q\n' "${name}" "${!name}"
   done
   cat "${ROOT}/aws/instance-build.sh"
