@@ -55,8 +55,12 @@ BUCKET="$(output Bucket)"
 LAUNCH_TEMPLATE="$(output LaunchTemplate)"
 TOKEN_PARAMETER="$(output GitHubTokenParameter)"
 
-aws ssm get-parameter --name "${TOKEN_PARAMETER}" --query Parameter.Name --output text >/dev/null \
-  || { echo "create the token parameter ${TOKEN_PARAMETER} first (see README)" >&2; exit 1; }
+# The token is only needed to build from a private fork: every default
+# repository is public. Without the parameter the instance builds without one.
+if ! aws ssm get-parameter --name "${TOKEN_PARAMETER}" --query Parameter.Name --output text \
+    >/dev/null 2>&1; then
+  TOKEN_PARAMETER=""
+fi
 
 # This directory, without build outputs, is what the instance builds from.
 # COPYFILE_DISABLE and --no-xattrs keep macOS metadata (._* files) out of it.

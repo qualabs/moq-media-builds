@@ -1,5 +1,5 @@
 # Build environment for moq-x264, libmoq (qualabs/moq5), FFmpeg
-# (qualabs/moq-mpeg) and OBS (openmoq/obs-studio + obs-moq). The binaries
+# (openmoq/FFmpeg) and OBS (openmoq/obs-studio + obs-moq). The binaries
 # target the Ubuntu release below: the FFmpeg binary needs its glibc and the
 # .deb files its packages.
 #

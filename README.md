@@ -4,8 +4,8 @@ Reproducible Linux builds of the encoders used by the MoQ benchmark:
 
 - **moq-x264** ([qualabs/moq-x264](https://github.com/qualabs/moq-x264)): x264
   that inserts a latency SEI before the first slice of every frame.
-- **FFmpeg** ([qualabs/moq-mpeg](https://github.com/qualabs/moq-mpeg), with
-  the `moq` muxer) linked against moq-x264.
+- **FFmpeg** ([openmoq/FFmpeg](https://github.com/openmoq/FFmpeg), with the
+  `moq` muxer) linked against moq-x264.
 - **OBS** ([openmoq/obs-studio](https://github.com/openmoq/obs-studio)) with
   obs-x264 linked against moq-x264, plus the
   [obs-moq](https://github.com/openmoq/openmoq-plugin) plugin and OBS's own
@@ -27,20 +27,26 @@ the encoding process to turn it off.
 Everything runs inside a Docker image based on **Ubuntu 26.04**, which is also
 the target: run the binaries on Ubuntu 26.04 x86_64.
 
+Every source repository is public, and the defaults pin the commits of the
+MHV'27 paper builds. The binaries those builds produced are published as the
+`mhv27-paper-*` pre-releases of this repository, one per QUIC congestion
+control, each with its `BUILDINFO.md` and `SHA256SUMS`. The paper builds
+record FFmpeg as qualabs/moq-mpeg `3bca28af`; that commit has the same source
+tree (`c6597bc0`) as openmoq/FFmpeg `b30809d1`, the default here.
+
 ## Requirements
 
 - Docker. On Apple Silicon the image runs emulated (`linux/amd64`); a full
   build still takes about 20–30 minutes there.
 - About 40 GB of free disk; 8 vCPU / 16 GB RAM recommended (OBS is the long
   part).
-- A GitHub token with read access to qualabs/moq-x264 and qualabs/moq-mpeg.
-  - **Fine-grained token:** resource owner `qualabs`, *Contents: Read-only*.
-  - The other repositories are public.
+- No credentials: every default repository is public. `GITHUB_TOKEN` is only
+  needed to build from a private fork, and is never written to disk or logs.
 
 ## Build
 
 ```bash
-GITHUB_TOKEN=<token> ./run.sh ffmpeg        # or: obs, or: ffmpeg obs
+./run.sh ffmpeg        # or: obs, or: ffmpeg obs
 ```
 
 Say what to build: `ffmpeg`, `obs`, or both. x264 is always built, and libmoq
@@ -53,7 +59,7 @@ The binaries land in `out/<timestamp>/`:
 | `x264-<sha8>-linux-x86_64.tar.gz` | static PIC `libx264.a`, headers, `x264.pc`, `x264` CLI |
 | `ffmpeg-<sha8>-x264-<sha8>-linux-x86_64.tar.gz` | `ffmpeg`, `ffprobe`, `COPYING.GPLv3`; x264, opus, OpenSSL and libmoq linked statically |
 | `obs-studio-*.deb`, `obs-moq-*.deb` | OBS and the plugin |
-| `BUILDINFO.md` | repository, ref and commit of every component |
+| `BUILDINFO.md` | repository, ref and commit of every component, FFmpeg's source tree, and the QUIC congestion control |
 
 Every step checks its output before moving on:
 - **x264:** the CLI emits the SEI in every frame, and none with
@@ -69,18 +75,20 @@ Set them in the environment of `run.sh`:
 
 | Variable | Default |
 |---|---|
-| `X264_REPO` / `X264_REF` | `qualabs/moq-x264` / `master` |
-| `FFMPEG_REPO` / `FFMPEG_REF` | `qualabs/moq-mpeg` / `master` |
-| `OBS_REPO` / `OBS_REF` | `openmoq/obs-studio` / `develop` |
+| `X264_REPO` / `X264_REF` | `qualabs/moq-x264` / `648699ee2cd3fa57b4387aee9adaf6660cbc7fa1` |
+| `FFMPEG_REPO` / `FFMPEG_REF` | `openmoq/FFmpeg` / `b30809d120253c004eda83ed4a6df18bfa34394d` |
+| `OBS_REPO` / `OBS_REF` | `openmoq/obs-studio` / `d07a5781a7b9fbf5e3b08cfbdc31ff3344db6fc6` |
 | `OBS_TAGS_REPO` | `obsproject/obs-studio` (release tags: OBS takes its version from `git describe` and the fork has none) |
-| `PLUGIN_REPO` / `PLUGIN_REF` | `openmoq/openmoq-plugin` / `main` |
-| `MOQ5_REPO` / `MOQ5_REF` | `qualabs/moq5` / `benchmark-system` (libmoq) |
+| `PLUGIN_REPO` / `PLUGIN_REF` | `openmoq/openmoq-plugin` / `f9f42fc19faff1389dc67e4de52df3bfe748d8b4` |
+| `LIBDATACHANNEL_REPO` / `LIBDATACHANNEL_REF` | `paullouisageneau/libdatachannel` / `v0.24.6` |
+| `MOQ5_REPO` / `MOQ5_REF` | `qualabs/moq5` / `c55be9bc681cc356c748d9b95884e56beca82d98` (libmoq, tag `mhv27-paper-libmoq`) |
+| `MOQ_CONGESTION_CONTROL` | `bbr`; also `bbr1`, `newreno`, `cubic`, `dcubic`, `prague`, `fastcc`, `c4` (compiled into libmoq) |
 | `S3_URI` | unset; when set, the output is uploaded to `<S3_URI>/<timestamp>/` |
 
 A ref can be a branch, a tag, a commit SHA or a ref like `refs/pull/12/merge`.
 
 ```bash
-GITHUB_TOKEN=<token> FFMPEG_REF=my-branch ./run.sh ffmpeg
+FFMPEG_REF=my-branch ./run.sh ffmpeg
 ```
 
 ### Incremental builds (`--dev`)
@@ -89,7 +97,7 @@ GITHUB_TOKEN=<token> FFMPEG_REF=my-branch ./run.sh ffmpeg
 `--dev` instead:
 
 ```bash
-GITHUB_TOKEN=<token> ./run.sh --dev obs
+./run.sh --dev obs
 ```
 
 It keeps a container (`moq-media-dev`) and a volume with the sources and build
@@ -124,27 +132,30 @@ default, a few US cents each; on-demand they cost about USD 0.15–0.36.
 | Resource | Purpose |
 |---|---|
 | S3 bucket | `builds/<run id>/` holds binaries, `build.log` and `status`; `sources/` holds the copies of this directory the instances build from (expire after 7 days) |
-| IAM role + instance profile | lets the instance read `sources/` and the token, write `builds/`, and accept Session Manager |
+| IAM role + instance profile | lets the instance read `sources/` and the optional token, write `builds/`, and accept Session Manager |
 | Launch template | `c7i.2xlarge` (Spot unless `UseSpot=false`), latest Ubuntu 26.04 AMI, 60 GB gp3, terminates on poweroff |
-| SSM parameter (created by hand) | the GitHub token, as a SecureString |
+| SSM parameter (optional, created by hand) | a GitHub token, as a SecureString, only to build from a private fork |
 
 ### One-time setup
 
 AWS CLI v2 with credentials and a region:
 
 ```bash
-# 1. GitHub token (Contents: read on qualabs/moq-x264 and qualabs/moq-mpeg).
-#    read -rs keeps it out of the shell history.
-read -rs TOKEN && aws ssm put-parameter --name /moq-media-builds/github-token \
-  --type SecureString --value "$TOKEN"; unset TOKEN
-
-# 2. The stack.
 aws cloudformation deploy --stack-name moq-media-builds \
   --template-file aws/stack.yaml --capabilities CAPABILITY_NAMED_IAM
 ```
 
 To change the instance type, disk size or token parameter name, or to use
 on-demand instances, add `--parameter-overrides InstanceType=… UseSpot=false`.
+
+Only to build from a private fork, store a GitHub token (*Contents: Read-only*
+on that fork) in the token parameter; `read -rs` keeps it out of the shell
+history:
+
+```bash
+read -rs TOKEN && aws ssm put-parameter --name /moq-media-builds/github-token \
+  --type SecureString --value "$TOKEN"; unset TOKEN
+```
 
 Spot instances cost about a third, but AWS can reclaim one with two minutes'
 notice; that run ends without a `status` file and is simply launched again.

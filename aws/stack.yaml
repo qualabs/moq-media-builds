@@ -9,9 +9,10 @@ Parameters:
     Default: /moq-media-builds/github-token
     AllowedPattern: "^/.+"
     Description: >-
-      SSM Parameter Store SecureString with a GitHub token that can read
-      qualabs/moq-x264 and qualabs/moq-mpeg. Created by hand (CloudFormation
-      cannot create SecureStrings).
+      Optional SSM Parameter Store SecureString with a GitHub token, only
+      needed to build from a private fork (every default repository is
+      public). Created by hand (CloudFormation cannot create SecureStrings);
+      builds run without a token when it does not exist.
   InstanceType:
     Type: String
     Default: c7i.2xlarge

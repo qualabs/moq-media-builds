@@ -5,15 +5,16 @@
 #
 #   ./run.sh [--dev] COMPONENT...      COMPONENT: ffmpeg, obs (x264 always)
 #
-#   GITHUB_TOKEN=… ./run.sh ffmpeg              # clean, from-scratch build
-#   GITHUB_TOKEN=… ./run.sh ffmpeg obs          # both, on this host
-#   GITHUB_TOKEN=… ./run.sh --dev obs           # incremental build (debugging)
-#   GITHUB_TOKEN=… FFMPEG_REF=my-branch ./run.sh ffmpeg
-#   GITHUB_TOKEN=… MOQ_CONGESTION_CONTROL=cubic ./run.sh ffmpeg obs   # CC sweep
-#   GITHUB_TOKEN=… S3_URI=s3://bucket/moq-media-builds ./run.sh obs   # also uploads
+#   ./run.sh ffmpeg              # clean, from-scratch build
+#   ./run.sh ffmpeg obs          # both, on this host
+#   ./run.sh --dev obs           # incremental build (debugging)
+#   FFMPEG_REF=my-branch ./run.sh ffmpeg
+#   MOQ_CONGESTION_CONTROL=cubic ./run.sh ffmpeg obs   # CC sweep
+#   S3_URI=s3://bucket/moq-media-builds ./run.sh obs   # also uploads
 #
-# The *_REPO / *_REF variables documented in scripts/build-all.sh are passed
-# through to the container. With S3_URI set, the output directory is copied there with the
+# Every default repository is public. The *_REPO / *_REF variables documented
+# in scripts/build-all.sh, and GITHUB_TOKEN (only needed for a private fork),
+# are passed through to the container. With S3_URI set, the output directory is copied there with the
 # AWS CLI (credentials from the host, e.g. an EC2 instance role).
 #
 # --dev keeps a named container (moq-media-dev) alive between runs, with the
@@ -41,8 +42,6 @@ for component in "$@"; do
   [[ "${component}" == ffmpeg || "${component}" == obs ]] || { echo "${USAGE}" >&2; exit 1; }
 done
 export COMPONENTS="$*"
-
-: "${GITHUB_TOKEN:?set GITHUB_TOKEN to a token that can read qualabs/moq-x264 and qualabs/moq-mpeg}"
 
 PASSTHROUGH=(GITHUB_TOKEN COMPONENTS
              X264_REPO X264_REF FFMPEG_REPO FFMPEG_REF OBS_REPO OBS_REF OBS_TAGS_REPO

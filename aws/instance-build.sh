@@ -1,6 +1,7 @@
 # instance-build.sh — the body of the EC2 user data that aws/build.sh
 # assembles. It runs as root at first boot, after a header that exports
-# RUN_ID, BUCKET, TOKEN_PARAMETER, AWS_DEFAULT_REGION, MAX_MINUTES, the
+# RUN_ID, BUCKET, AWS_DEFAULT_REGION, MAX_MINUTES, TOKEN_PARAMETER (only when
+# the GitHub token parameter exists), the
 # components to build (COMPONENTS: "ffmpeg", "obs" or "ffmpeg obs") and the
 # build options (*_REPO, *_REF).
 #
@@ -48,9 +49,11 @@ snap install aws-cli --classic
 mkdir -p /opt/moq-media-builds
 aws s3 cp --quiet "s3://${BUCKET}/sources/${RUN_ID}.tar.gz" - | tar -xz -C /opt/moq-media-builds
 
-GITHUB_TOKEN="$(aws ssm get-parameter --name "${TOKEN_PARAMETER}" --with-decryption \
-  --query Parameter.Value --output text)"
-export GITHUB_TOKEN
+if [[ -n "${TOKEN_PARAMETER:-}" ]]; then
+  GITHUB_TOKEN="$(aws ssm get-parameter --name "${TOKEN_PARAMETER}" --with-decryption \
+    --query Parameter.Value --output text)"
+  export GITHUB_TOKEN
+fi
 
 # shellcheck disable=SC2086  # one argument per component
 S3_URI="s3://${BUCKET}/builds" timeout -k 1m "$((MAX_MINUTES - 10))m" \

@@ -5,28 +5,31 @@
 # the results in /out together with BUILDINFO.md.
 #
 # Environment (defaults in parentheses):
-#   GITHUB_TOKEN     read access to the private repos (qualabs/moq-x264,
-#                    qualabs/moq-mpeg); never written to disk or logs
+#   GITHUB_TOKEN     optional: only needed to build from a private fork; every
+#                    default repository is public. Never written to disk or logs
 #   COMPONENTS       required: "ffmpeg", "obs" or "ffmpeg obs"; x264 is
 #                    always built
-#   X264_REPO/REF    qualabs/moq-x264 (master)
-#   FFMPEG_REPO/REF  qualabs/moq-mpeg (master)
-#   OBS_REPO/REF     openmoq/obs-studio (develop)
+#   X264_REPO/REF    qualabs/moq-x264 (648699ee)
+#   FFMPEG_REPO/REF  openmoq/FFmpeg (b30809d1)
+#   OBS_REPO/REF     openmoq/obs-studio (d07a5781)
 #   OBS_TAGS_REPO    where OBS release tags come from (obsproject/obs-studio):
 #                    OBS derives its version from git describe and the fork
 #                    carries no tags
-#   PLUGIN_REPO/REF  openmoq/openmoq-plugin (main)
+#   PLUGIN_REPO/REF  openmoq/openmoq-plugin (f9f42fc1)
 #   LIBDATACHANNEL_REPO/REF
 #                    paullouisageneau/libdatachannel (v0.24.6); OBS's WHIP
 #                    output needs it and Ubuntu does not package it
-#   MOQ5_REPO/REF    qualabs/moq5 (benchmark-system)
+#   MOQ5_REPO/REF    qualabs/moq5 (c55be9bc, tag mhv27-paper-libmoq)
 #   MOQ_CONGESTION_CONTROL
 #                    congestion control compiled into libmoq, and so into both
 #                    FFmpeg and obs-moq (bbr); also bbr1, newreno, cubic,
 #                    dcubic, prague, fastcc, c4
 #   OUT              output directory (/out)
 #
-# REF can be a branch, tag, commit SHA or a ref such as refs/pull/N/merge.
+# REF can be a branch, tag, commit SHA or a ref such as refs/pull/N/merge. The
+# defaults pin the commits of the MHV'27 paper builds, so an unset REF builds
+# the same sources every time. openmoq/FFmpeg b30809d1 has the same source tree
+# (c6597bc0) as qualabs/moq-mpeg 3bca28af, the commit the paper builds record.
 #
 # Builds are incremental when /work persists between runs (run.sh --dev):
 # checkouts are updated in place, x264 and libmoq are skipped while their commit
@@ -37,14 +40,19 @@ set -euo pipefail
 SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 SRC="${SRC_DIR:-/work/src}"
 OUT="${OUT:-/out}"
-X264_REPO="${X264_REPO:-qualabs/moq-x264}";       X264_REF="${X264_REF:-master}"
-FFMPEG_REPO="${FFMPEG_REPO:-qualabs/moq-mpeg}";   FFMPEG_REF="${FFMPEG_REF:-master}"
-OBS_REPO="${OBS_REPO:-openmoq/obs-studio}";       OBS_REF="${OBS_REF:-develop}"
+X264_REPO="${X264_REPO:-qualabs/moq-x264}"
+X264_REF="${X264_REF:-648699ee2cd3fa57b4387aee9adaf6660cbc7fa1}"
+FFMPEG_REPO="${FFMPEG_REPO:-openmoq/FFmpeg}"
+FFMPEG_REF="${FFMPEG_REF:-b30809d120253c004eda83ed4a6df18bfa34394d}"
+OBS_REPO="${OBS_REPO:-openmoq/obs-studio}"
+OBS_REF="${OBS_REF:-d07a5781a7b9fbf5e3b08cfbdc31ff3344db6fc6}"
 OBS_TAGS_REPO="${OBS_TAGS_REPO:-obsproject/obs-studio}"
-PLUGIN_REPO="${PLUGIN_REPO:-openmoq/openmoq-plugin}"; PLUGIN_REF="${PLUGIN_REF:-main}"
+PLUGIN_REPO="${PLUGIN_REPO:-openmoq/openmoq-plugin}"
+PLUGIN_REF="${PLUGIN_REF:-f9f42fc19faff1389dc67e4de52df3bfe748d8b4}"
 LIBDATACHANNEL_REPO="${LIBDATACHANNEL_REPO:-paullouisageneau/libdatachannel}"
 LIBDATACHANNEL_REF="${LIBDATACHANNEL_REF:-v0.24.6}"
-MOQ5_REPO="${MOQ5_REPO:-qualabs/moq5}";           MOQ5_REF="${MOQ5_REF:-benchmark-system}"
+MOQ5_REPO="${MOQ5_REPO:-qualabs/moq5}"
+MOQ5_REF="${MOQ5_REF:-c55be9bc681cc356c748d9b95884e56beca82d98}"
 
 log() { printf '\n=== %s\n' "$*"; }
 
@@ -187,6 +195,12 @@ fi
     echo "| libdatachannel | ${LIBDATACHANNEL_REPO} | ${LIBDATACHANNEL_REF} | $(git -C "${SRC}/libdatachannel" rev-parse HEAD) |"
   fi
   echo
+  if wants ffmpeg; then
+    # The tree identifies the sources regardless of the repository or commit
+    # they were fetched from, e.g. a fork carrying the same code.
+    echo "FFmpeg source tree: $(git -C "${SRC}/ffmpeg" rev-parse 'HEAD^{tree}')."
+    echo
+  fi
   if wants ffmpeg || wants obs; then
     # Compiled into libmoq, so it is a property of these binaries rather than
     # of the run that uses them: a benchmark comparing algorithms reads it here.

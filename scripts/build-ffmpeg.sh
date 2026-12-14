@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# build-ffmpeg.sh SRC X264_PREFIX LIBMOQ_PREFIX — builds ffmpeg (qualabs/moq-mpeg)
+# build-ffmpeg.sh SRC X264_PREFIX LIBMOQ_PREFIX — builds ffmpeg (openmoq/FFmpeg)
 # in-tree against the moq-x264 build in X264_PREFIX, without changing ffmpeg's
 # code, and checks the latency SEI end to end through libx264.
 #
